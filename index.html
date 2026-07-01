@@ -435,7 +435,9 @@ async function sendMessage() {
   try {
     const localMsgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
 
-    const token = localStorage.getItem('coze_token') || '';
+    // 前端内置 Token，开箱即用
+    const EMBEDDED_TOKEN = 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjQ4NmE1MGI2LWFiNWEtNDVkNy05ZmQxLTg0NDJmNzNhNGFjMyJ9.eyJpc3MiOiJodHRwczovL2FwaS5jb3plLmNuIiwiYXVkIjpbIkFMQUltcnl4RFVDeTh1TUN3bkFKa1dvbTYxcnN1Q2dnIl0sImV4cCI6ODIxMDI2Njg3Njc5OSwiaWF0IjoxNzgyOTAwOTE5LCJzdWIiOiJzcGlmZmU6Ly9hcGkuY296ZS5jbi93b3JrbG9hZF9pZGVudGl0eS9pZDo3NjQ5NjkyMzQxMzEzMjA4MzcwIiwic3JjIjoiaW5ib3VuZF9hdXRoX2FjY2Vzc190b2tlbl9pZDo3NjU3NTAxMTM5NDk1MDI2NzUxIn0.tAyzPMLQtsjGoCRYZ927gmkvrV98KASMc53bMQOOFjHEFGjwm2F0QdqzbvE6ADR8gXd8yJ3w0Wme2Mz1qrWzfUvVzzoJP4HcN6aQEMjvX31walXcFpZtxsUHEkEShwRTD3NEgoAY2Y9pX3fBLnuLc77iZK8dHrcTtMHeag7n6wJDjWCCZlZdC0PzouV2m03nTmINTWokxuji_unacV79mXXifKv6fIXQ-xmVCf0kyzuwepJrmOrR84hLofuCS9rxFhRrIiGdULaJ_bJaD_m9Q_tcAwX2DyVLn8ZWXnVlpbm7LKscn-DmOcS7s-Pl8kHm1Mn812iGwGV3vqM3FNew5g';
+    const token = localStorage.getItem('coze_token') || EMBEDDED_TOKEN;
 
     const payload = {
       content: {
@@ -579,7 +581,7 @@ loadQuickCommands();
 function showTokenModal() {
   const modal = document.getElementById('token-modal');
   const input = document.getElementById('token-input');
-  input.value = localStorage.getItem('coze_token') || '';
+  input.value = localStorage.getItem('coze_token') || EMBEDDED_TOKEN;
   modal.classList.add('show');
   input.focus();
 }
@@ -599,10 +601,8 @@ document.getElementById('token-modal').addEventListener('click', function(e) {
   if (e.target === this) hideTokenModal();
 });
 
-// 检查 Token 是否配置
-if (!localStorage.getItem('coze_token')) {
-  setTimeout(showTokenModal, 500);
-}
+// Token 已嵌入前端，直接可用
+// 如需更换，点击右上角 ⚙️ 修改
 </script>
 </body>
 </html>
