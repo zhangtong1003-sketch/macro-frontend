@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宏观智研——基于多智能体协同的循证教学系统</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans SC', sans-serif;
+    background: #EDE9E4;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #3a3a3a;
+  }
+  #app {
+    width: 800px;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #FFFFFF;
+    box-shadow: 0 2px 30px rgba(0,0,0,0.06);
+  }
+
+  /* ── 头部 ── */
+  header {
+    background: #FFFFFF;
+    border-bottom: 1px solid #E8E4DF;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+  header .ai-icon {
+    width: 42px; height: 42px;
+    background: linear-gradient(145deg, #F0EBE4, #E2DCD3);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.8);
+    color: #7a6b5a;
+  }
+  header h1 { font-size: 18px; font-weight: 700; color: #2c2c2c; }
+  header .subtitle { font-size: 12px; color: #999084; letter-spacing: 1px; }
+  #settings-btn {
+    margin-left: auto;
+    background: none;
+    border: 1px solid #E0DCD5;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font-size: 16px;
+    color: #8a8a8a;
+    transition: all 0.2s;
+    font-family: inherit;
+    flex-shrink: 0;
+  }
+  #settings-btn:hover {
+    background: #F5F3F0;
+    border-color: #C8C0B5;
+    color: #555;
+  }
+  /* ── Token 设置弹窗 ── */
+  #token-modal { display: none; position: fixed; z-index: 1000; inset: 0; background: rgba(0,0,0,0.3); justify-content: center; align-items: center; }
+  #token-modal.show { display: flex; }
+  #token-modal .modal-box {
+    background: #fff; border-radius: 14px; padding: 28px; max-width: 460px; width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+  }
+  #token-modal h3 { margin: 0 0 8px; font-size: 16px; color: #2c2c2c; }
+  #token-modal p.desc { font-size: 13px; color: #8a8a8a; margin: 0 0 16px; line-height: 1.5; }
+  #token-modal input[type=text] {
+    width: 100%; padding: 10px 14px; border: 1px solid #E0DCD5; border-radius: 10px;
+    font-size: 13px; font-family: monospace; outline: none; box-sizing: border-box;
+    background: #FAF8F6; color: #3a3a3a;
+  }
+  #token-modal input:focus { border-color: #B0A89C; }
+  #token-modal .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px; }
+  #token-modal .modal-actions button {
+    padding: 8px 20px; border-radius: 10px; border: none; cursor: pointer;
+    font-size: 13px; font-family: inherit; font-weight: 600;
+  }
+  #token-modal .btn-save { background: #2c2c2c; color: #fff; }
+  #token-modal .btn-save:hover { background: #444; }
+  #token-modal .btn-cancel { background: #F2EFEB; color: #555; }
+  #token-modal .btn-cancel:hover { background: #E8E4DF; }
+
+  /* ── 快捷指令 ── */
+  #quick-commands {
+    padding: 10px 24px;
+    background: #FAF8F6;
+    border-bottom: 1px solid #E8E4DF;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    min-height: 52px;
+  }
+  #quick-commands .cmd-btn {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 20px;
+    background: linear-gradient(145deg, #FFFFFF, #F2EFEB);
+    cursor: pointer;
+    font-size: 13px;
+    color: #4a4a4a;
+    transition: all 0.25s;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.9);
+    font-family: inherit;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  #quick-commands .cmd-btn:hover {
+    background: linear-gradient(145deg, #FFFFFF, #E8E2DA);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+    transform: translateY(-1px);
+    color: #2c2c2c;
+  }
+  #quick-commands .cmd-btn:active {
+    transform: translateY(0px);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  /* ── 聊天区域 ── */
+  #chat-box {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: #FAF8F6;
+  }
+  .msg {
+    max-width: 85%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    line-height: 1.7;
+    font-size: 14px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .msg.user {
+    align-self: flex-end;
+    background: #F0EBE4;
+    color: #3a3a3a;
+    border-bottom-right-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .msg.bot {
+    align-self: flex-start;
+    background: #FFFFFF;
+    border: 1px solid #E8E4DF;
+    color: #3a3a3a;
+    border-bottom-left-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+  }
+  .msg.bot h1, .msg.bot h2, .msg.bot h3 { margin: 14px 0 8px; color: #2c2c2c; }
+  .msg.bot h1 { font-size: 18px; border-left: 3px solid #C4B6A4; padding-left: 10px; }
+  .msg.bot h2 { font-size: 16px; border-left: 3px solid #D2C8B8; padding-left: 10px; }
+  .msg.bot h3 { font-size: 15px; color: #666; }
+  .msg.bot ul, .msg.bot ol { margin: 8px 0; padding-left: 22px; }
+  .msg.bot li { margin: 4px 0; }
+  .msg.bot strong { color: #8a7a68; }
+  .msg.bot code {
+    background: #F2EFEB; padding: 2px 6px; border-radius: 4px;
+    font-size: 13px; color: #555; border: 1px solid #E0DCD5;
+  }
+  .msg.bot pre {
+    background: #F2EFEB; padding: 12px; border-radius: 8px;
+    border: 1px solid #E0DCD5; overflow-x: auto; margin: 8px 0;
+  }
+  .msg.bot table { border-collapse: collapse; margin: 10px 0; width: 100%; font-size: 13px; }
+  .msg.bot th, .msg.bot td { border: 1px solid #E0DCD5; padding: 7px 10px; text-align: left; }
+  .msg.bot th { background: #F2EFEB; font-weight: 600; color: #555; }
+  .msg.typing { align-self: flex-start; color: #B0A89C; font-style: italic; font-size: 13px; }
+
+  
+
+  /* ── 底部输入区 ── */
+  #input-area {
+    display: flex;
+    padding: 12px 24px 16px;
+    gap: 10px;
+    border-top: 1px solid #E8E4DF;
+    background: #FFFFFF;
+    flex-shrink: 0;
+    align-items: flex-end;
+  }
+  #input-area textarea {
+    flex: 1;
+    border: 1px solid #E0DCD5;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 14px;
+    resize: none;
+    outline: none;
+    font-family: inherit;
+    min-height: 44px;
+    max-height: 120px;
+    line-height: 1.5;
+    background: #FAF8F6;
+    color: #3a3a3a;
+    transition: border-color 0.2s;
+  }
+  #input-area textarea::placeholder { color: #B0A89C; }
+  #input-area textarea:focus { border-color: #C4B6A4; box-shadow: 0 0 6px rgba(196,182,164,0.15); }
+  #input-area button {
+    padding: 0 26px;
+    height: 44px;
+    background: linear-gradient(145deg, #E8E2DA, #D8D0C5);
+    color: #4a4a4a;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.25s;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04), inset 0 1px 0 rgba(255,255,255,0.6);
+    font-family: inherit;
+  }
+  #input-area button:hover {
+    background: linear-gradient(145deg, #EDE8E0, #DDD5CA);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  #input-area button:disabled {
+    background: #F2EFEB;
+    color: #B0A89C;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* ── 身份按钮特殊样式（首次） ── */
+  #quick-commands .cmd-btn.identity-btn {
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 600;
+    border-radius: 14px;
+    background: linear-gradient(145deg, #FFFFFF, #EDE8E0);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05), inset 0 1px 0 rgba(255,255,255,0.9);
+    gap: 8px;
+  }
+  #quick-commands .cmd-btn.identity-btn:hover {
+    background: linear-gradient(145deg, #FFFFFF, #E2DCD3);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.9);
+    transform: translateY(-2px);
+  }
+
+  /* ── 滚动条 ── */
+  #chat-box::-webkit-scrollbar { width: 5px; }
+  #chat-box::-webkit-scrollbar-thumb { background: #D0C8BE; border-radius: 3px; }
+  #chat-box::-webkit-scrollbar-track { background: transparent; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="ai-icon">📘</div>
+    <div>
+      <h1>宏观智研——基于多智能体协同的循证教学系统</h1>
+      <div class="subtitle">Macroeconomic AI Teaching Assistant</div>
+    </div>
+    <button id="settings-btn" onclick="showTokenModal()" title="API 配置">⚙️</button>
+  </header>
+
+  <!-- 快捷指令 -->
+  <div id="quick-commands"></div>
+
+  <!-- 聊天区域 -->
+  <div id="chat-box">
+    <div class="msg bot">
+      <strong>宏观智研</strong> 已就绪。请选择您的身份开始使用，或直接在下方输入问题。
+    </div>
+  </div>
+
+  <!-- 输入区 -->
+  <div id="input-area">
+    <textarea id="input" rows="1" placeholder="输入问题，按 Enter 发送..." onkeydown="onInputKeydown(event)"></textarea>
+    <button id="send-btn" onclick="sendMessage()">发 送</button>
+  </div>
+</div>
+
+<script>
+// ─── 配置 ───
+// 后端 API 地址（生产环境或沙箱地址）
+const API_BASE = 'https://shst2mm29s.coze.site';
+const PROJECT_ID = 7649686980405723187;
+// 快捷指令数据（内嵌，无需调用后端 API）
+	const QUICK_CMDS_DATA = {"command_groups":[{"condition":"first_visit","commands":[{"id":"set_teacher","icon":"👨‍🏫","label":"我是老师","text":"我是老师","description":"切换为教师身份"},{"id":"set_student","icon":"👨‍🎓","label":"我是学生","text":"我是学生","description":"切换为学生身份"}]},{"condition":"identity_teacher","commands":[{"id":"teacher_case","icon":"📚","label":"准备案例","text":"帮我准备一个教学案例，主题是：","description":"生成教学案例（可填入主题）"},{"id":"teacher_lesson","icon":"📝","label":"备课","text":"帮我准备一节宏观经济学课，主题是：","description":"生成完整教学设计（可填入主题）"},{"id":"teacher_interact","icon":"🎯","label":"课堂互动","text":"帮我设计一个课堂互动环节，主题是：","description":"设计课堂互动问题（可填入主题）"},{"id":"teacher_quiz","icon":"📋","label":"出习题","text":"帮我出几道宏观经济学练习题，知识点是：","description":"生成随堂练习题（可填入知识点）"},{"id":"teacher_detail","icon":"💡","label":"易错点","text":"帮我整理这个知识点的常见易错点：","description":"整理学生常见错误（可填入知识点）"}]},{"condition":"identity_student","commands":[{"id":"student_deduce","icon":"🤔","label":"推演练习","text":"我想做宏观经济推演：","description":"提交模型推演题进行引导分析"},{"id":"student_concept","icon":"📖","label":"概念讲解","text":"帮我讲解一下这个概念：","description":"讲解宏观经济学概念"},{"id":"student_homework","icon":"✏️","label":"批改作业","text":"帮我批改一下这道题：","description":"提交作业/题目进行批改"},{"id":"student_qa","icon":"💡","label":"答疑解惑","text":"我有一个问题不太明白：","description":"提出学习疑问获取解答"}]}]};
+
+// ─── 状态 ───
+let identity = null;          // null / 'teacher' / 'student'
+let cmdGroups = [];           // 从 API 获取
+let sending = false;
+let sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).slice(2,8);
+
+// ─── DOM 引用 ───
+const chatBox = document.getElementById('chat-box');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send-btn');
+const cmdsEl = document.getElementById('quick-commands');
+
+// ─── 工具函数 ───
+function addMsg(text, role, isHtml) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + role;
+  if (role === 'bot' && !isHtml) {
+    el.textContent = text;
+  } else {
+    el.innerHTML = text;
+  }
+  chatBox.appendChild(el);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return el;
+}
+
+function addTyping() {
+  const el = document.createElement('div');
+  el.className = 'msg typing';
+  el.id = 'typing-indicator';
+  el.textContent = '⏳ 思考中...';
+  chatBox.appendChild(el);
+  chatBox.scrollTop = chatBox.scrollHeight;
+  return el;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function escHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ─── Markdown 转 HTML ───
+function mdToHtml(md) {
+  let h = md;
+  h = h.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  h = h.replace(/`([^`]+)`/g, '<code>$1</code>');
+  h = h.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  h = h.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  h = h.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  h = h.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  h = h.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  h = h.replace(/^- (.+)$/gm, '<li>$1</li>');
+  h = h.replace(/(<li>.*<\/li>\n?)+/g, '<ul>$&</ul>');
+  h = h.replace(/\|(.+)\|/g, function(m) {
+    const cells = m.split('|').filter(c => c.trim());
+    if (cells.every(c => /^[-:]+$/.test(c.trim()))) return '<tr style="display:none">';
+    return '<td>' + cells.join('</td><td>') + '</td>';
+  });
+  h = h.replace(/\n\n/g, '</p><p>');
+  h = '<p>' + h + '</p>';
+  h = h.replace(/<p><\/p>/g, '');
+  h = h.replace(/<p>\s*<\/p>/g, '');
+  return h;
+}
+
+// ─── 快捷指令（内嵌数据，无需 API 调用）───
+function loadQuickCommands() {
+  cmdGroups = QUICK_CMDS_DATA.command_groups || [];
+  renderCommands();
+}
+
+function getCondition() {
+  if (identity === 'teacher') return 'identity_teacher';
+  if (identity === 'student') return 'identity_student';
+  return 'first_visit';
+}
+
+function renderCommands() {
+  const cond = getCondition();
+  const group = cmdGroups.find(g => g.condition === cond);
+  if (!group || !group.commands || group.commands.length === 0) {
+    cmdsEl.innerHTML = '';
+    return;
+  }
+  cmdsEl.innerHTML = group.commands.map(cmd => {
+    const isIdentity = cmd.id === 'set_teacher' || cmd.id === 'set_student';
+    return `<button class="cmd-btn${isIdentity ? ' identity-btn' : ''}" onclick="quickCmd('${escHtml(cmd.text)}', '${cmd.id}')" title="${escHtml(cmd.description || '')}">
+      ${cmd.icon || ''} ${cmd.label}
+    </button>`;
+  }).join('');
+}
+
+function quickCmd(text, id) {
+  // 身份选择按钮：直接执行
+  if (id === 'set_teacher' || id === 'set_student') {
+    if (id === 'set_teacher') identity = 'teacher';
+    if (id === 'set_student') identity = 'student';
+    renderCommands();
+    // 直接发送消息
+    input.value = text;
+    sendMessage();
+    return;
+  }
+  // 其他快捷指令：填入输入框，让用户编辑后执行
+  input.value = text;
+  input.focus();
+  input.dispatchEvent(new Event('input'));
+}
+
+// ─── 消息发送（SSE 流式） ───
+async function sendMessage() {
+  const text = input.value.trim();
+  if (!text || sending) return;
+
+  input.value = '';
+  sending = true;
+  sendBtn.disabled = true;
+
+  // 显示用户消息
+  addMsg(text, 'user');
+  addTyping();
+
+  // 滚动流式消息容器
+  const botMsgEl = document.createElement('div');
+  botMsgEl.className = 'msg bot';
+  chatBox.appendChild(botMsgEl);
+  let fullContent = '';
+
+  try {
+    const localMsgId = 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+
+    const token = localStorage.getItem('coze_token') || '';
+
+    const payload = {
+      content: {
+        query: {
+          prompt: [{
+            type: 'text',
+            content: { text: text }
+          }]
+        }
+      },
+      session_id: sessionId,
+      local_msg_id: localMsgId,
+      type: 'query',
+      project_id: PROJECT_ID
+    };
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = 'Bearer ' + token;
+
+    const resp = await fetch(API_BASE + '/stream_run', {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(payload)
+    });
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          try {
+            const data = JSON.parse(line.slice(6));
+            const type = data.type;
+
+            // answer: 文本内容
+            if (type === 'answer' && data.content) {
+              removeTyping();
+              const chunk = data.content.answer || '';
+              if (chunk) {
+                fullContent += chunk;
+                if (data.finish) {
+                  botMsgEl.innerHTML = mdToHtml(fullContent);
+                } else {
+                  botMsgEl.textContent = fullContent;
+                }
+                chatBox.scrollTop = chatBox.scrollHeight;
+              }
+            }
+            // tool events — 已隐藏，不展示给用户
+            // message_end
+            else if (type === 'message_end') {
+              removeTyping();
+              if (fullContent) {
+                botMsgEl.innerHTML = mdToHtml(fullContent);
+              }
+              const code = data.content?.message_end?.code;
+              if (code && code !== '0') {
+                botMsgEl.textContent = '❌ ' + (data.content?.message_end?.message || '请求出错');
+              }
+              chatBox.scrollTop = chatBox.scrollHeight;
+            }
+          } catch(e) {
+            // JSON parse error, skip
+          }
+        }
+      }
+    }
+
+    if (!fullContent) {
+      botMsgEl.textContent = '(未返回内容)';
+    }
+
+  } catch(e) {
+    removeTyping();
+    botMsgEl.textContent = '❌ 网络错误: ' + e.message;
+  }
+
+  // 根据对话内容更新身份状态
+  updateIdentityFromResponse(text, fullContent);
+
+  sending = false;
+  sendBtn.disabled = false;
+  chatBox.scrollTop = chatBox.scrollHeight;
+}
+
+function updateIdentityFromResponse(query, response) {
+  if (query.includes('我是老师') || query.includes('我是教师')) {
+    identity = 'teacher';
+    renderCommands();
+    return;
+  }
+  if (query.includes('我是学生')) {
+    identity = 'student';
+    renderCommands();
+    return;
+  }
+}
+
+// ─── 键盘事件 ───
+function onInputKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+// ─── 自动调整输入框高度 ───
+input.addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// ─── 初始化 ───
+loadQuickCommands();
+</script>
+
+<!-- Token 设置弹窗 -->
+<div id="token-modal">
+  <div class="modal-box">
+    <h3>⚙️ API 配置</h3>
+    <p class="desc">输入您的 Coze API Token 以连接生产服务。<br>Token 保存在浏览器本地，不会上传到服务器。</p>
+    <input type="text" id="token-input" placeholder="输入 API Token..." spellcheck="false">
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="hideTokenModal()">取消</button>
+      <button class="btn-save" onclick="saveToken()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── Token 管理 ───
+function showTokenModal() {
+  const modal = document.getElementById('token-modal');
+  const input = document.getElementById('token-input');
+  input.value = localStorage.getItem('coze_token') || '';
+  modal.classList.add('show');
+  input.focus();
+}
+
+function hideTokenModal() {
+  document.getElementById('token-modal').classList.remove('show');
+}
+
+function saveToken() {
+  const token = document.getElementById('token-input').value.trim();
+  localStorage.setItem('coze_token', token);
+  hideTokenModal();
+}
+
+// 点击弹窗外部关闭
+document.getElementById('token-modal').addEventListener('click', function(e) {
+  if (e.target === this) hideTokenModal();
+});
+
+// 检查 Token 是否配置
+if (!localStorage.getItem('coze_token')) {
+  setTimeout(showTokenModal, 500);
+}
+</script>
+</body>
+</html>
